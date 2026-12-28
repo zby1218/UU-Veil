@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Veil · UU 黑屏防窥
+GenericName=本地屏幕隐私开关
+Comment=保持远程桌面可用，连按两次 Home 恢复本地显示
+Exec=/usr/bin/python3 @DIR@/app.py
+Icon=io.local.UUPrivacy
+Terminal=false
+Categories=Utility;
+Keywords=Veil;UU;Privacy;Blackout;Home;远程;黑屏;防窥;
+StartupNotify=true
+StartupWMClass=io.local.UUPrivacy
+Actions=Restore;
+
+[Desktop Action Restore]
+Name=立即恢复本地显示
+Exec=/usr/bin/python3 @DIR@/app.py --restore

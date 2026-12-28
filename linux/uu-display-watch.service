@@ -1,0 +1,18 @@
+[Unit]
+Description=Watch for inbound UU desktop connections
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/python3 %h/.local/share/uu-display-privacy/watcher.py
+ExecStopPost=-/usr/bin/unlink %t/uu-display-privacy/watch
+Restart=on-failure
+RestartSec=2
+WatchdogSec=30
+TimeoutStartSec=30
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target

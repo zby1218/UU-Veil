@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, macos-15]
+        os: [windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
@@ -25,4 +25,23 @@ jobs:
         with:
           name: native-${{ runner.os }}
           path: dist/*.zip
+          if-no-files-found: error
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y desktop-file-utils xvfb xauth
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          (cd linux && /usr/bin/python3 -m unittest -v)
+          bash scripts/build-deb.sh
+          sudo apt-get install -y ./dist/uu-veil_1.0.0_all.deb
+          xvfb-run -a env XDG_SESSION_TYPE=x11 /usr/bin/python3 /usr/lib/uu-veil/engine.py --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-Linux
+          path: dist/*.deb
           if-no-files-found: error

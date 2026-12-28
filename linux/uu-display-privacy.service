@@ -1,0 +1,14 @@
+[Unit]
+Description=Local display privacy for the current X11 session
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/python3 %h/.local/share/uu-display-privacy/engine.py --run
+ExecStopPost=/usr/bin/python3 %h/.local/share/uu-display-privacy/engine.py --cleanup
+WatchdogSec=12
+WatchdogSignal=SIGKILL
+TimeoutStartSec=12
+TimeoutStopSec=6
+Restart=no
