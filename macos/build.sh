@@ -21,7 +21,7 @@ for arch in arm64 x86_64;do
  xcrun swiftc -O -swift-version 5 -target "$arch-apple-macosx13.0" macos/Veil.swift -o "build/Veil-$arch"
 done
 lipo -create build/Veil-* -output "$APP/MacOS/Veil"
-lipo -verify_arch arm64 x86_64 "$APP/MacOS/Veil"
+lipo "$APP/MacOS/Veil" -verify_arch arm64 x86_64
 codesign --force --sign - dist/Veil.app
 codesign --verify --strict dist/Veil.app
 "$APP/MacOS/Veil" --smoke

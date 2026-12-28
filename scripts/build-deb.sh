@@ -2,8 +2,9 @@
 set -euo pipefail
 umask 022
 cd "$(dirname "$0")/.."
-d=$(mktemp -d)
-trap 'rm -r -- "$d"' EXIT
+tmp=$(mktemp -d)
+d="$tmp/package"
+trap 'rm -r -- "$tmp"' EXIT
 mkdir -p dist "$d"/{DEBIAN,usr/{bin,lib/{uu-veil,systemd/user},share/{applications,doc/uu-veil,icons/hicolor/scalable/apps}}}
 cat > "$d/DEBIAN/control" <<'DEB'
 Package: uu-veil
@@ -31,4 +32,16 @@ done
 sed 's|/usr/bin/python3 @DIR@/app.py|/usr/bin/uu-veil|g' linux/io.local.UUPrivacy.desktop > "$d/usr/share/applications/io.local.UUPrivacy.desktop"
 desktop-file-validate "$d/usr/share/applications/io.local.UUPrivacy.desktop"
 chmod 755 "$d"
-dpkg-deb --root-owner-group -Zxz --build "$d" dist/uu-veil_1.0.0_all.deb
+dpkg-deb --root-owner-group -Zxz --build "$d" "$d.deb"
+python3 - "$d.deb" <<'PY'
+import io, pathlib, subprocess, sys, tarfile
+contents = subprocess.check_output(['dpkg-deb', '--fsys-tarfile', sys.argv[1]])
+with tarfile.open(fileobj=io.BytesIO(contents)) as archive:
+    for module in ('app', 'engine', 'scene', 'watcher'):
+        name = module + '.py'
+        data = archive.extractfile('./usr/lib/uu-veil/' + name).read()
+        if data != (pathlib.Path('linux') / name).read_bytes():
+            raise SystemExit('Package and source differ: ' + name)
+        compile(data, name, 'exec')
+PY
+mv "$d.deb" dist/uu-veil_1.0.0_all.deb

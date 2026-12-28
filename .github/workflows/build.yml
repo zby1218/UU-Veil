@@ -15,7 +15,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: {persist-credentials: false}
       - if: runner.os == 'Windows'
         run: ./windows/build.ps1
@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: {persist-credentials: false}
       - run: |
           sudo apt-get update -qq
@@ -45,3 +45,30 @@ jobs:
           name: native-Linux
           path: dist/*.deb
           if-no-files-found: error
+  release:
+    if: github.ref == 'refs/tags/v1.0.0'
+    needs: [native, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: native-*
+          merge-multiple: true
+      - name: Check release files and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd dist
+          dpkg-deb --info uu-veil_1.0.0_all.deb
+          unzip -t Veil-macOS-universal.zip
+          unzip -t Veil-Windows-x64.zip
+          sha256sum *.deb *.zip > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Veil 1.0.0 · UU 黑屏防窥" --notes-file ../docs/RELEASE.md \
+            *.deb *.zip SHA256SUMS

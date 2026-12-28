@@ -16,6 +16,7 @@ dpkg-deb --info dist/*.deb
 - [watcher.py](../linux/watcher.py) 每约 150 毫秒检查运行中的 uuyc_server 线程名，使用 XShmCapture 与 rtp_send_contro 判断被控信号。连接断开只重置会话记录。
 - [scene.py](../linux/scene.py) 用 Cairo 缓存两张矢量场景，由 GTK 帧时钟短暂混合。窗口通过 Gio 文件事件更新状态。
 - [test_watcher.py](../linux/test_watcher.py) 覆盖手动优先、重连、重复信号、检测服务重启和线程识别。
+- [test_keys.py](../linux/test_keys.py) 验证双击间隔、按住抑制、按键抖动和 X11 时间戳回绕。
 
 ## Windows
 
