@@ -14,6 +14,7 @@ mkdir -p "$dir" "$apps" "$icons" "$units"
 install -m 644 engine.py app.py watcher.py scene.py "$dir/"
 install -m 644 ../assets/veil.svg "$icons/$name.svg"
 install -m 644 ../assets/veil.svg "$dir/veil.svg"
+install -m 644 ../assets/{visible,private}.png "$dir/"
 first=0
 if ! test -f "$units/uu-display-watch.service"; then first=1; fi
 install -m 644 uu-display-privacy.service uu-display-watch.service "$units/"

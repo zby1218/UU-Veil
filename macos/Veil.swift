@@ -115,27 +115,51 @@ final class StateModel: NSObject, ObservableObject {
 struct Panel: View {
     @ObservedObject var model:StateModel
     @Environment(\.accessibilityReduceMotion) var reduce
+    private let visible = NSImage(named:"visible")
+    private let hidden = NSImage(named:"private")
+
     var body: some View {
-        VStack(spacing:16) {
-            VStack(alignment:.leading,spacing:12) {
-                HStack {Text("VEIL    /    MAC").font(.headline);Spacer()
-                    Image(systemName:model.on ? "moon.fill":"sun.max.fill").font(.system(size:30)).rotationEffect(.degrees(model.on ? -20:0))
+        VStack(spacing:0) {
+            ZStack {
+                if let image = visible {
+                    Image(nsImage:image).resizable()
                 }
-                Text(model.on ? "本地屏幕已变黑":"本地画面正常显示").font(.system(size:26,weight:.semibold))
-                Text(model.detail).font(.body)
-                Button {if model.on {model.restore()} else {model.start(false)}} label:{
-                    Text(model.on ? "恢复显示":"开启持续黑屏").font(.headline).foregroundColor(.indigo).frame(maxWidth:.infinity).padding(13).background(.white,in:RoundedRectangle(cornerRadius:15))
-                }.buttonStyle(.plain).padding(.top,6)
-            }.padding(24).foregroundColor(.white)
-            .background(LinearGradient(colors:[Color(red:0.10,green:0.13,blue:0.39),.indigo,.blue],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:24))
-            .animation(reduce ? nil:.easeInOut(duration:0.26),value:model.on)
-            Button("试用 15 秒"){model.start(true)}.controlSize(.large).disabled(model.on)
-            VStack(alignment:.leading,spacing:8){
-                Toggle("UU 被控日志触发（实验）",isOn:Binding(get:{model.watching},set:{model.toggleWatch($0)})).toggleStyle(.switch)
-                Text("仅在应用运行时监测选定目录，可能误判。").foregroundColor(.secondary)
-            }.padding(16).frame(maxWidth:.infinity,alignment:.leading).background(.regularMaterial,in:RoundedRectangle(cornerRadius:16))
-            Text("连按两次 Home 或按 ⌃ ⌥ ⇧ B 恢复显示\n请先试用并确认远端可见。退出程序会恢复显示。").font(.callout).foregroundColor(.secondary).lineSpacing(4)
-        }.padding(22).frame(width:440)
+                if let image = hidden {
+                    Image(nsImage:image).resizable().opacity(model.on ? 1 : 0)
+                        .animation(reduce ? nil : .easeOut(duration:0.3),value:model.on)
+                }
+            }
+            .frame(width:280,height:176)
+            .accessibilityHidden(true)
+            Text(model.on ? "本地屏幕已变黑" : "本地屏幕可见")
+                .font(.system(size:25,weight:.semibold)).padding(.top,12)
+            Text(model.detail).font(.body).foregroundColor(.secondary)
+                .multilineTextAlignment(.center).padding(.top,6)
+            Button {
+                if model.on { model.restore() } else { model.start(false) }
+            } label: {
+                Text(model.on ? "恢复显示" : "开启持续黑屏")
+                    .font(.headline).frame(maxWidth:.infinity).padding(.vertical,6)
+            }
+            .buttonStyle(.borderedProminent).controlSize(.large).padding(.top,20)
+            Button("试用 15 秒") { model.start(true) }
+                .disabled(model.on).controlSize(.large).padding(.vertical,12)
+            Divider()
+            VStack(alignment:.leading,spacing:6) {
+                Toggle("根据 UU 日志自动黑屏（实验）",
+                       isOn:Binding(get:{model.watching},set:{model.toggleWatch($0)}))
+                    .toggleStyle(.switch).font(.headline)
+                Text("仅检查指定目录的文件大小，可能误判。")
+                    .foregroundColor(.secondary)
+            }
+            .frame(maxWidth:.infinity,alignment:.leading).padding(.vertical,16)
+            Divider()
+            VStack(alignment:.leading,spacing:6) {
+                Text("连按两次 Home 恢复显示，或按 ⌃ ⌥ ⇧ B")
+                Text("请先试用并确认手机画面正常。退出时会恢复显示。")
+                    .foregroundColor(.secondary)
+            }.frame(maxWidth:.infinity,alignment:.leading).padding(.top,16)
+        }.padding(.horizontal,30).padding(.vertical,22).frame(width:428)
     }
 }
 final class Delegate:NSObject,NSApplicationDelegate {
@@ -146,6 +170,9 @@ final class Delegate:NSObject,NSApplicationDelegate {
         main.addItem(item);item.submenu=menu
         menu.addItem(withTitle:"退出 Veil",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         NSApp.mainMenu=main
+        if CommandLine.arguments.contains("--smoke") {
+            precondition(NSImage(named:"visible") != nil && NSImage(named:"private") != nil)
+        }
         win=NSWindow(contentViewController:NSHostingController(rootView:Panel(model:model)))
         win.title="Veil · UU 黑屏防窥";win.styleMask=[.titled,.closable,.miniaturizable];win.isReleasedWhenClosed=false
         win.center();win.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true)

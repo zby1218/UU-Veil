@@ -34,19 +34,20 @@ jobs:
         with: {persist-credentials: false}
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y desktop-file-utils xvfb xauth
+          sudo apt-get install -y desktop-file-utils xvfb xauth dbus-daemon
           export XDG_RUNTIME_DIR="$(mktemp -d)"
           (cd linux && /usr/bin/python3 -m unittest -v)
           bash scripts/build-deb.sh
-          sudo apt-get install -y ./dist/uu-veil_1.0.0_all.deb
+          sudo apt-get install -y ./dist/uu-veil_1.1.0_all.deb
           xvfb-run -a env XDG_SESSION_TYPE=x11 /usr/bin/python3 /usr/lib/uu-veil/engine.py --check
+          timeout 30s xvfb-run -a dbus-run-session -- /usr/bin/python3 scripts/smoke-window.py /usr/lib/uu-veil
       - uses: actions/upload-artifact@v4
         with:
           name: native-Linux
           path: dist/*.deb
           if-no-files-found: error
   release:
-    if: github.ref == 'refs/tags/v1.0.0'
+    if: github.ref == 'refs/tags/v1.1.0'
     needs: [native, linux]
     runs-on: ubuntu-24.04
     permissions:
@@ -65,10 +66,10 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          dpkg-deb --info uu-veil_1.0.0_all.deb
+          dpkg-deb --info uu-veil_1.1.0_all.deb
           unzip -t Veil-macOS-universal.zip
           unzip -t Veil-Windows-x64.zip
           sha256sum *.deb *.zip > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --verify-tag \
-            --title "Veil 1.0.0 · UU 黑屏防窥" --notes-file ../docs/RELEASE.md \
+            --title "Veil 1.1.0 · UU 黑屏防窥" --notes-file ../docs/RELEASE.md \
             *.deb *.zip SHA256SUMS

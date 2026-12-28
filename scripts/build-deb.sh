@@ -8,7 +8,7 @@ trap 'rm -r -- "$tmp"' EXIT
 mkdir -p dist "$d"/{DEBIAN,usr/{bin,lib/{uu-veil,systemd/user},share/{applications,doc/uu-veil,icons/hicolor/scalable/apps}}}
 cat > "$d/DEBIAN/control" <<'DEB'
 Package: uu-veil
-Version: 1.0.0
+Version: 1.1.0
 Section: utils
 Priority: optional
 Architecture: all
@@ -23,7 +23,7 @@ cat > "$d/usr/bin/uu-veil" <<'ENTRY'
 exec /usr/bin/python3 /usr/lib/uu-veil/app.py "$@"
 ENTRY
 chmod 755 "$d/usr/bin/uu-veil"
-install -m644 linux/{app,scene,engine,watcher}.py assets/veil.svg "$d/usr/lib/uu-veil/"
+install -m644 linux/{app,scene,engine,watcher}.py assets/{veil.svg,visible.png,private.png} "$d/usr/lib/uu-veil/"
 cp LICENSE "$d/usr/share/doc/uu-veil/copyright"
 cp assets/veil.svg "$d/usr/share/icons/hicolor/scalable/apps/io.local.UUPrivacy.svg"
 for unit in linux/*.service; do
@@ -44,4 +44,4 @@ with tarfile.open(fileobj=io.BytesIO(contents)) as archive:
             raise SystemExit('Package and source differ: ' + name)
         compile(data, name, 'exec')
 PY
-mv "$d.deb" dist/uu-veil_1.0.0_all.deb
+mv "$d.deb" dist/uu-veil_1.1.0_all.deb
